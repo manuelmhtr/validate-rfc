@@ -8,6 +8,8 @@
 
 Validate Mexican [RFCs](https://es.wikipedia.org/wiki/Registro_Federal_de_Contribuyentes) (_Registro Federal de Contribuyentes_, the tax ID) in Node.js and the browser, and find out exactly why one is invalid.
 
+**[Try it in your browser →](https://manuelmhtr.github.io/validate-rfc/)**
+
 ```js
 const validateRfc = require('validate-rfc');
 
@@ -194,8 +196,10 @@ References:
 pnpm install
 pnpm test    # run the tests
 pnpm lint    # run ESLint
-pnpm build   # build dist/index.js for the browser
+pnpm build   # build dist/index.js and the demo's copy in docs/
 ```
+
+The [online demo](https://manuelmhtr.github.io/validate-rfc/) is the static page in [`docs/`](docs/index.html). After `pnpm build`, open it by serving that folder, for example with `npx serve docs`.
 
 ## Used by
 

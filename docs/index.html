@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>validate-rfc · Validate Mexican RFCs online</title>
+  <meta name="description" content="Validate Mexican RFCs (tax IDs) in your browser with the validate-rfc library: check the format, date, forbidden words and check digit.">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%237c6cff'/><path d='M9 16.5l4.5 4.5L23 11.5' stroke='white' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --bg-glow: #1a1640;
+      --surface: #12151d;
+      --surface-2: #181c26;
+      --border: #252a37;
+      --border-strong: #343b4d;
+      --text: #e7e9ee;
+      --text-muted: #9097a7;
+      --text-faint: #646b7c;
+      --accent: #7c6cff;
+      --accent-soft: rgba(124, 108, 255, 0.14);
+      --green: #3ddc97;
+      --green-soft: rgba(61, 220, 151, 0.12);
+      --red: #ff6b7a;
+      --red-soft: rgba(255, 107, 122, 0.12);
+      --amber: #ffc05c;
+      --seg-letters: #a78bfa;
+      --seg-date: #60a5fa;
+      --seg-homoclave: #2dd4bf;
+      --seg-digit: #fbbf24;
+      --radius: 14px;
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; }
+
+    body {
+      font-family: var(--sans);
+      background:
+        radial-gradient(1200px 600px at 50% -200px, var(--bg-glow), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--text); }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+    }
+
+    .header-links {
+      display: flex;
+      gap: 6px;
+    }
+
+    .header-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      transition: color .15s, background .15s;
+    }
+
+    .header-links a:hover { color: var(--text); background: var(--surface-2); }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      padding: 40px 0 28px;
+    }
+
+    .hero h1 {
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin: 0 0 14px;
+    }
+
+    .hero h1 span {
+      background: linear-gradient(90deg, #a78bfa, #60a5fa 60%, #2dd4bf);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      color: var(--text-muted);
+      margin: 0 auto;
+      max-width: 560px;
+      font-size: 17px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .card + .card { margin-top: 16px; }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      margin: 0 0 14px;
+    }
+
+    /* Input */
+    .input-row {
+      position: relative;
+    }
+
+    #rfc-input {
+      width: 100%;
+      font-family: var(--mono);
+      font-size: clamp(20px, 4vw, 28px);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 16px 120px 16px 18px;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    #rfc-input::placeholder { color: var(--text-faint); letter-spacing: 0.04em; }
+
+    #rfc-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    .status-pill {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      transition: background .15s, color .15s;
+    }
+
+    .status-pill.valid { background: var(--green-soft); color: var(--green); }
+    .status-pill.invalid { background: var(--red-soft); color: var(--red); }
+    .status-pill.empty { background: var(--surface-2); color: var(--text-faint); }
+
+    .examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      align-items: center;
+    }
+
+    .examples-label {
+      font-size: 13px;
+      color: var(--text-faint);
+      margin-right: 2px;
+    }
+
+    .chip {
+      font: inherit;
+      font-size: 13px;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      cursor: pointer;
+      transition: color .15s, border-color .15s, background .15s;
+    }
+
+    .chip:hover, .chip:focus-visible {
+      color: var(--text);
+      border-color: var(--border-strong);
+      outline: none;
+    }
+
+    /* Options */
+    .option {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .option-text code {
+      font-family: var(--mono);
+      font-size: 14px;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .option-text p {
+      margin: 8px 0 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .switch {
+      position: relative;
+      flex-shrink: 0;
+      width: 48px;
+      height: 28px;
+      margin-top: 2px;
+    }
+
+    .switch input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      margin: 0;
+      cursor: pointer;
+      z-index: 1;
+    }
+
+    .switch .track {
+      position: absolute;
+      inset: 0;
+      background: var(--border-strong);
+      border-radius: 999px;
+      transition: background .2s;
+    }
+
+    .switch .track::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform .2s;
+    }
+
+    .switch input:checked + .track { background: var(--accent); }
+    .switch input:checked + .track::after { transform: translateX(20px); }
+    .switch input:focus-visible + .track { box-shadow: 0 0 0 4px var(--accent-soft); }
+
+    /* Result */
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .result-grid { grid-template-columns: 1fr; }
+      #rfc-input { padding-right: 18px; }
+      .status-pill { position: static; transform: none; margin-top: 10px; }
+    }
+
+    .result-grid .card + .card { margin-top: 0; }
+
+    .summary-line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .summary-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .summary-icon.valid { background: var(--green-soft); color: var(--green); }
+    .summary-icon.invalid { background: var(--red-soft); color: var(--red); }
+    .summary-icon.empty { background: var(--surface-2); color: var(--text-faint); }
+
+    .summary-title {
+      font-size: 18px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .summary-sub {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .type-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #c4bbff;
+      margin-left: 2px;
+    }
+
+    .errors {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .errors li {
+      background: var(--red-soft);
+      border: 1px solid rgba(255, 107, 122, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: #ffd2d7;
+    }
+
+    .errors code {
+      display: block;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--red);
+      margin-bottom: 2px;
+    }
+
+    .note {
+      font-size: 14px;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+
+    .note strong { color: var(--amber); font-weight: 600; }
+
+    .details {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px 16px;
+      font-size: 14px;
+      margin: 0;
+    }
+
+    .details dt { color: var(--text-faint); }
+    .details dd { margin: 0; font-family: var(--mono); }
+
+    /* Anatomy */
+    .anatomy {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 18px;
+      min-height: 64px;
+    }
+
+    .segment {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .segment-chars {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid;
+      transition: background .15s, border-color .15s, color .15s;
+    }
+
+    .segment-label {
+      font-size: 11px;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .seg-letters .segment-chars { color: var(--seg-letters); border-color: rgba(167, 139, 250, .35); background: rgba(167, 139, 250, .08); }
+    .seg-date .segment-chars { color: var(--seg-date); border-color: rgba(96, 165, 250, .35); background: rgba(96, 165, 250, .08); }
+    .seg-homoclave .segment-chars { color: var(--seg-homoclave); border-color: rgba(45, 212, 191, .35); background: rgba(45, 212, 191, .08); }
+    .seg-digit .segment-chars { color: var(--seg-digit); border-color: rgba(251, 191, 36, .35); background: rgba(251, 191, 36, .08); }
+    .segment.bad .segment-chars { color: var(--red); border-color: rgba(255, 107, 122, .6); background: var(--red-soft); }
+    .segment.warn .segment-chars { border-style: dashed; }
+
+    .anatomy-empty {
+      color: var(--text-faint);
+      font-size: 14px;
+      align-self: center;
+    }
+
+    /* Code */
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .code-header .card-title { margin: 0; }
+
+    .copy-btn {
+      font: inherit;
+      font-size: 13px;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 12px;
+      cursor: pointer;
+      transition: color .15s, border-color .15s;
+    }
+
+    .copy-btn:hover, .copy-btn:focus-visible { color: var(--text); border-color: var(--border-strong); outline: none; }
+
+    pre {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 13.5px;
+      line-height: 1.65;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      overflow-x: auto;
+      color: var(--text-muted);
+    }
+
+    .tok-fn { color: #c4bbff; }
+    .tok-str { color: #7ee2b8; }
+    .tok-key { color: #93c5fd; }
+    .tok-bool { color: #fbbf24; }
+    .tok-null { color: #f0a0aa; }
+    .tok-comment { color: var(--text-faint); }
+
+    /* Install */
+    .install {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .install { grid-template-columns: 1fr; }
+    }
+
+    .install-cmd {
+      font-family: var(--mono);
+      font-size: 13.5px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color .15s, color .15s;
+    }
+
+    .install-cmd:hover, .install-cmd:focus-visible { border-color: var(--border-strong); color: var(--text); outline: none; }
+    .install-cmd span { color: var(--accent); }
+
+    footer {
+      color: var(--text-faint);
+      font-size: 13px;
+      text-align: center;
+      padding: 36px 0 44px;
+    }
+
+    footer a { color: var(--text-muted); }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="https://github.com/manuelmhtr/validate-rfc">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </span>
+        validate-rfc
+      </a>
+      <nav class="header-links" aria-label="Project links">
+        <a href="https://github.com/manuelmhtr/validate-rfc#readme">Docs</a>
+        <a href="https://www.npmjs.com/package/validate-rfc">npm</a>
+        <a href="https://github.com/manuelmhtr/validate-rfc">GitHub</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <h1>Validate Mexican <span>RFCs</span></h1>
+      <p>Type an RFC to see whether it's valid, what kind it is and exactly what's wrong with it. Everything runs in your browser with the <code>validate-rfc</code> library.</p>
+    </section>
+
+    <main>
+      <section class="card" aria-labelledby="input-title">
+        <h2 class="card-title" id="input-title">RFC</h2>
+        <div class="input-row">
+          <label for="rfc-input" class="sr-only">RFC to validate</label>
+          <input id="rfc-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. MHTR93041179A" maxlength="40">
+          <span id="status-pill" class="status-pill empty" aria-hidden="true">Waiting</span>
+        </div>
+        <div class="examples" id="examples">
+          <span class="examples-label">Try:</span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="options-title">
+        <h2 class="card-title" id="options-title">Options</h2>
+        <div class="option">
+          <div class="option-text">
+            <label for="opt-check-digit"><code>validateCheckDigit</code></label>
+            <p>Also validate the check digit (the last character). It's off by default because the SAT has issued real RFCs whose check digit doesn't match.</p>
+          </div>
+          <div class="switch">
+            <input type="checkbox" id="opt-check-digit" role="switch">
+            <span class="track" aria-hidden="true"></span>
+          </div>
+        </div>
+      </section>
+
+      <div class="result-grid">
+        <section class="card" aria-labelledby="result-title" aria-live="polite">
+          <h2 class="card-title" id="result-title">Result</h2>
+          <div class="summary-line">
+            <div class="summary-icon empty" id="summary-icon" aria-hidden="true"></div>
+            <div>
+              <div class="summary-title" id="summary-title">Type an RFC</div>
+              <div class="summary-sub" id="summary-sub">Or pick one of the examples above.</div>
+            </div>
+          </div>
+          <div id="result-body"></div>
+        </section>
+
+        <section class="card" aria-labelledby="anatomy-title">
+          <h2 class="card-title" id="anatomy-title">Anatomy</h2>
+          <div class="anatomy" id="anatomy">
+            <span class="anatomy-empty">The parts of the RFC will appear here.</span>
+          </div>
+          <dl class="details" id="details"></dl>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="code-title" style="margin-top: 16px;">
+        <div class="code-header">
+          <h2 class="card-title" id="code-title">Code</h2>
+          <button class="copy-btn" id="copy-code" type="button">Copy</button>
+        </div>
+        <pre id="code"><code></code></pre>
+      </section>
+
+      <section class="card" aria-labelledby="install-title">
+        <h2 class="card-title" id="install-title">Install</h2>
+        <div class="install">
+          <button class="install-cmd" type="button" data-copy="npm install validate-rfc"><span>$</span> npm install validate-rfc</button>
+          <button class="install-cmd" type="button" data-copy="pnpm add validate-rfc"><span>$</span> pnpm add validate-rfc</button>
+          <button class="install-cmd" type="button" data-copy="yarn add validate-rfc"><span>$</span> yarn add validate-rfc</button>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      Made by <a href="https://github.com/manuelmhtr">Manuel de la Torre</a> ·
+      <a href="https://github.com/manuelmhtr/validate-rfc/blob/HEAD/LICENSE">MIT License</a> ·
+      Also see <a href="https://github.com/manuelmhtr/validate-curp">validate-curp</a>
+    </footer>
+  </div>
+
+  <script src="validate-rfc.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var EXAMPLES = [
+        { label: 'Person', value: 'MHTR93041179A' },
+        { label: 'Company', value: 'RET130705MD5' },
+        { label: 'Generic', value: 'XAXX010101000' },
+        { label: 'Foreign', value: 'XEXX010101000' },
+        { label: 'Check digit mismatch', value: 'MHTR810511A79' },
+        { label: 'February 30th', value: 'MHTR930230A70' },
+        { label: 'Forbidden word', value: 'FETO930411792' },
+        { label: 'Messy input', value: ' mhtr-930411-79a ' },
+      ];
+
+      var TYPES = {
+        person: { label: 'Person', detail: 'Persona física · an individual' },
+        company: { label: 'Company', detail: 'Persona moral · a company or legal entity' },
+        generic: { label: 'Generic', detail: 'Generic RFC for sales to the general public' },
+        foreign: { label: 'Foreign', detail: 'Generic RFC for foreign residents' },
+      };
+
+      var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+        'August', 'September', 'October', 'November', 'December'];
+
+      // Same character values as the library, used here only to show which
+      // check digit was expected.
+      var CHECK_DIGIT_VALUES = '0123456789ABCDEFGHIJKLMN&OPQRSTUVWXYZ Ñ';
+
+      var input = document.getElementById('rfc-input');
+      var checkDigitToggle = document.getElementById('opt-check-digit');
+      var statusPill = document.getElementById('status-pill');
+      var summaryIcon = document.getElementById('summary-icon');
+      var summaryTitle = document.getElementById('summary-title');
+      var summarySub = document.getElementById('summary-sub');
+      var resultBody = document.getElementById('result-body');
+      var anatomy = document.getElementById('anatomy');
+      var details = document.getElementById('details');
+      var codeEl = document.querySelector('#code code');
+      var copyCodeBtn = document.getElementById('copy-code');
+
+      var ICONS = {
+        valid: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+        invalid: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+        empty: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>',
+      };
+
+      function escapeHtml(text) {
+        return String(text).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      // Mirrors the library's clean-up, so the anatomy can be shown even when
+      // the RFC is invalid.
+      function normalize(text) {
+        return text.toUpperCase().replace(/[\s!-%'-/:-@[-`{-~]/g, '');
+      }
+
+      function expectedCheckDigit(rfc) {
+        var padded = rfc.length === 12 ? ' ' + rfc : rfc;
+        var base = padded.slice(0, -1);
+        var score = 0;
+        for (var i = 0; i < base.length; i += 1) {
+          var value = CHECK_DIGIT_VALUES.indexOf(base[base.length - 1 - i]);
+          score += Math.max(value, 0) * (i + 2);
+        }
+        var remainder = score % 11;
+        if (remainder === 0) return '0';
+        var digit = 11 - remainder;
+        return digit === 10 ? 'A' : String(digit);
+      }
+
+      function splitRfc(rfc) {
+        if (!/^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{2}[0-9A]$/.test(rfc)) return null;
+        return {
+          letters: rfc.slice(0, -9),
+          date: rfc.slice(-9, -3),
+          homoclave: rfc.slice(-3, -1),
+          digit: rfc.slice(-1),
+        };
+      }
+
+      function describeDate(date) {
+        var yy = date.slice(0, 2);
+        var month = Number(date.slice(2, 4));
+        var day = Number(date.slice(4, 6));
+        if (month < 1 || month > 12) return 'Month ' + date.slice(2, 4) + " doesn't exist";
+        return MONTHS[month - 1] + ' ' + day + ", '" + yy + ' (19' + yy + ' or 20' + yy + ')';
+      }
+
+      var ERROR_TEXT = {
+        INVALID_FORMAT: function () {
+          return "It doesn't have the structure of an RFC: 3 letters (companies) or 4 (people), a 6-digit date, 2 homoclave characters and a check digit.";
+        },
+        INVALID_DATE: function (parts) {
+          return 'The date ' + (parts ? parts.date + ' ' : '') + "doesn't exist.";
+        },
+        INVALID_CHECK_DIGIT: function (parts, rfc) {
+          return 'The last character is ' + parts.digit + ', but the calculated check digit is ' + expectedCheckDigit(rfc) + '.';
+        },
+        FORBIDDEN_WORD: function (parts) {
+          return 'The first letters spell “' + parts.letters.slice(0, 4) + '”, a word the SAT doesn\'t allow in RFCs.';
+        },
+      };
+
+      function setStatus(state, text) {
+        statusPill.className = 'status-pill ' + state;
+        statusPill.textContent = text;
+        summaryIcon.className = 'summary-icon ' + state;
+        summaryIcon.innerHTML = ICONS[state];
+      }
+
+      function renderSegment(kind, label, chars, state) {
+        return '<div class="segment seg-' + kind + (state ? ' ' + state : '') + '">'
+          + '<span class="segment-chars">' + escapeHtml(chars) + '</span>'
+          + '<span class="segment-label">' + label + '</span></div>';
+      }
+
+      function renderAnatomy(parts, result, rfc) {
+        if (!parts) {
+          anatomy.innerHTML = '<span class="anatomy-empty">'
+            + (rfc ? "Can't split this into the parts of an RFC." : 'The parts of the RFC will appear here.')
+            + '</span>';
+          details.innerHTML = '';
+          return;
+        }
+        var errors = result.errors || [];
+        var expected = expectedCheckDigit(rfc);
+        var digitMatches = expected === parts.digit;
+        var isSpecial = result.type === 'generic' || result.type === 'foreign';
+        var digitState = '';
+        if (errors.indexOf('INVALID_CHECK_DIGIT') !== -1) digitState = 'bad';
+        else if (!digitMatches && !isSpecial) digitState = 'warn';
+
+        anatomy.innerHTML = [
+          renderSegment('letters', parts.letters.length === 3 ? 'Company' : 'Name', parts.letters,
+            errors.indexOf('FORBIDDEN_WORD') !== -1 ? 'bad' : ''),
+          renderSegment('date', 'Date', parts.date, errors.indexOf('INVALID_DATE') !== -1 ? 'bad' : ''),
+          renderSegment('homoclave', 'Homoclave', parts.homoclave, ''),
+          renderSegment('digit', 'Check', parts.digit, digitState),
+        ].join('');
+
+        var rows = [
+          ['Kind', parts.letters.length === 3 ? 'Company (12 characters)' : 'Person (13 characters)'],
+          ['Date', describeDate(parts.date)],
+          ['Check digit', isSpecial ? 'Not applicable (generic RFC)'
+            : (digitMatches ? parts.digit + ' ✓ matches' : parts.digit + ' (expected ' + expected + ')')],
+        ];
+        details.innerHTML = rows.map(function (row) {
+          return '<dt>' + row[0] + '</dt><dd>' + escapeHtml(row[1]) + '</dd>';
+        }).join('');
+      }
+
+      // Tokenizes the raw JSON first and escapes each piece, so strings that
+      // contain "&" or quotes are highlighted correctly.
+      function highlightJson(json) {
+        var pattern = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false)\b|\bnull\b/g;
+        var html = '';
+        var last = 0;
+        json.replace(pattern, function (match, str, colon, bool, offset) {
+          html += escapeHtml(json.slice(last, offset));
+          if (str && colon) html += '<span class="tok-key">' + escapeHtml(str) + '</span>' + colon;
+          else if (str) html += '<span class="tok-str">' + escapeHtml(str) + '</span>';
+          else if (bool) html += '<span class="tok-bool">' + bool + '</span>';
+          else html += '<span class="tok-null">null</span>';
+          last = offset + match.length;
+          return match;
+        });
+        return html + escapeHtml(json.slice(last));
+      }
+
+      function buildCall(raw, options) {
+        var args = "'" + raw.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+        if (options.validateCheckDigit) args += ', { validateCheckDigit: true }';
+        return 'validateRfc(' + args + ')';
+      }
+
+      function renderCode(raw, options, result) {
+        var call = buildCall(raw, options);
+        var json = JSON.stringify(result, null, 2);
+        codeEl.innerHTML = '<span class="tok-comment">// const validateRfc = require(\'validate-rfc\');</span>\n'
+          + '<span class="tok-fn">' + escapeHtml(call) + '</span>;\n\n'
+          + '<span class="tok-comment">// =&gt;</span>\n' + highlightJson(json);
+        copyCodeBtn.dataset.copy = "const validateRfc = require('validate-rfc');\n\n" + call + ';\n';
+      }
+
+      function render() {
+        var raw = input.value;
+        var options = { validateCheckDigit: checkDigitToggle.checked };
+        var result = window.validateRfc(raw, options);
+        var rfc = normalize(raw);
+        var parts = splitRfc(rfc);
+
+        renderCode(raw, options, result);
+
+        if (!rfc) {
+          setStatus('empty', 'Waiting');
+          summaryTitle.textContent = 'Type an RFC';
+          summarySub.textContent = 'Or pick one of the examples above.';
+          resultBody.innerHTML = '';
+          renderAnatomy(null, result, '');
+          return;
+        }
+
+        renderAnatomy(parts, result, rfc);
+
+        if (result.isValid) {
+          var type = TYPES[result.type];
+          setStatus('valid', 'Valid');
+          summaryTitle.innerHTML = 'Valid RFC <span class="type-badge">' + type.label + '</span>';
+          summarySub.textContent = type.detail;
+          var notes = [];
+          var digitMismatch = parts && result.type !== 'generic' && result.type !== 'foreign'
+            && expectedCheckDigit(rfc) !== parts.digit;
+          if (digitMismatch && !options.validateCheckDigit) {
+            notes.push('<div class="note"><strong>Heads up:</strong> the check digit doesn\'t match (expected '
+              + expectedCheckDigit(rfc) + '). It\'s still valid because <code>validateCheckDigit</code> is off. Turn it on to reject it.</div>');
+          } else if (digitMismatch) {
+            notes.push('<div class="note"><strong>Known exception:</strong> the check digit doesn\'t match (expected '
+              + expectedCheckDigit(rfc) + '), but this RFC was issued by the SAT and is on the library\'s '
+              + '<a href="https://github.com/manuelmhtr/validate-rfc/blob/HEAD/src/validRfcs.json">list of valid RFCs</a>, so it\'s always accepted.</div>');
+          }
+          if (result.rfc !== raw) {
+            notes.push('<div class="note">Cleaned up to <code>' + escapeHtml(result.rfc) + '</code>.</div>');
+          }
+          resultBody.innerHTML = notes.join('');
+          return;
+        }
+
+        setStatus('invalid', 'Invalid');
+        summaryTitle.textContent = 'Invalid RFC';
+        summarySub.textContent = result.errors.length === 1 ? '1 problem found' : result.errors.length + ' problems found';
+        resultBody.innerHTML = '<ul class="errors">' + result.errors.map(function (code) {
+          return '<li><code>' + code + '</code>' + escapeHtml(ERROR_TEXT[code](parts, rfc)) + '</li>';
+        }).join('') + '</ul>';
+      }
+
+      function copy(text, button) {
+        var original = button.innerHTML;
+        var done = function () {
+          button.textContent = 'Copied!';
+          setTimeout(function () { button.innerHTML = original; }, 1200);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () {});
+        }
+      }
+
+      var examplesEl = document.getElementById('examples');
+      EXAMPLES.forEach(function (example) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chip';
+        chip.textContent = example.label;
+        chip.title = example.value.trim();
+        chip.addEventListener('click', function () {
+          input.value = example.value;
+          render();
+          input.focus();
+        });
+        examplesEl.appendChild(chip);
+      });
+
+      input.addEventListener('input', render);
+      checkDigitToggle.addEventListener('change', render);
+      copyCodeBtn.addEventListener('click', function () { copy(copyCodeBtn.dataset.copy, copyCodeBtn); });
+      document.querySelectorAll('.install-cmd').forEach(function (button) {
+        button.addEventListener('click', function () { copy(button.dataset.copy, button); });
+      });
+
+      // Allow linking to a specific RFC, e.g. index.html?rfc=MHTR93041179A
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('rfc')) input.value = params.get('rfc');
+      if (params.get('validateCheckDigit') === 'true') checkDigitToggle.checked = true;
+
+      render();
+    }());
+  </script>
+</body>
+</html>

@@ -1,6 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+### Added
+- An [online demo](https://manuelmhtr.github.io/validate-rfc/) in `docs/` to validate RFCs and try the options in the browser. `pnpm build` also writes the copy of the library it uses (`docs/validate-rfc.js`). The npm package is unchanged.
+
 ## [4.0.0] - 2026-12-18
 ### Changed (breaking)
 - The `omitVerificationDigit` option was replaced by `validateCheckDigit` (default `false`), so a falsy value means the check digit is not validated. `omitVerificationDigit` is now ignored: replace `{ omitVerificationDigit: false }` with `{ validateCheckDigit: true }`, and remove `{ omitVerificationDigit: true }`, which is now the default.
