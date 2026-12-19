@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [4.1.0] - 2026-12-19
 ### Added
 - An [online demo](https://manuelmhtr.github.io/validate-rfc/) in `docs/` to validate RFCs and try the options in the browser. `pnpm build` also writes the copy of the library it uses (`docs/validate-rfc.js`). The npm package is unchanged.
 
