@@ -1,6 +1,28 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [2.1.0] - 2026-12-18
+### Added
+- `FOSA730325H42` to the list of valid RFCs ([#34](https://github.com/manuelmhtr/validate-rfc/pull/34)).
+- `lint` script, run in CI.
+
+### Fixed
+- Impossible dates (e.g. February 30th, April 31st, or February 29th of a non-leap year) were accepted as valid.
+- Accented letters, emoji and other non-ASCII characters were silently removed, making some invalid inputs valid. Only whitespace and ASCII symbols (except `&`) are removed now.
+- Non-string inputs (arrays, objects, numbers) are reported as `INVALID_FORMAT` instead of being converted to strings.
+- The last character must be a valid check digit (`0`-`9` or `A`), also when `omitVerificationDigit` is `true`.
+- `FORBIDDEN_WORD` is no longer reported when the format is invalid.
+- Passing `null` as `options` threw a `TypeError`.
+- The browser build in `dist/` was missing the latest RFCs added to the list of valid RFCs.
+- TypeScript declarations: they now match the CommonJS export (`export =`), the `null` values returned for invalid RFCs, and the cleaned-up `rfc` (a `string`, not the input's type). The result type is split on `isValid`.
+- CI was broken: it ran on Node.js 16 with an outdated setup.
+
+### Changed
+- The npm package now only includes `dist/`, the type declarations and the changelog.
+- Development now uses pnpm instead of Yarn.
+- Updated development dependencies: Rollup 5 (with `@rollup/plugin-terser` replacing the deprecated `rollup-plugin-terser`), Jest 30, Babel 7.29 and ESLint 10. Linting now uses ESLint's recommended rules: the previous config extended the Airbnb rules, which were not installed and do not support recent ESLint versions.
+- README rewritten: features, TypeScript usage, how an RFC is built, and examples that return the documented errors.
+
 ## [2.0.3] - 2023-07-22
 ### Changed
 - Include typescript declaration file in package.json ([#33](https://github.com/manuelmhtr/validate-rfc/pull/33) by [@armando-cruz-digital](https://github.com/armando-cruz-digital))

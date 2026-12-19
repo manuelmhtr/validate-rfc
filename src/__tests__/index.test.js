@@ -1,4 +1,12 @@
 const validateRfc = require('../index');
+const getCheckDigit = require('../getCheckDigit');
+const forbiddenWords = require('../forbiddenWords.json');
+const validRfcs = require('../validRfcs.json');
+
+// Appends the right check digit to an RFC without it.
+const withCheckDigit = (base) => base + getCheckDigit(`${base}0`);
+
+const invalid = (...errors) => ({ rfc: null, isValid: false, type: null, errors });
 
 describe('.validateRfc', () => {
   describe('when RFC is valid', () => {
@@ -150,6 +158,153 @@ describe('.validateRfc', () => {
         type: null,
         errors: ['INVALID_DATE', 'INVALID_VERIFICATION_DIGIT']
       });
+    });
+  });
+
+  describe('date validation', () => {
+    it.each([
+      ['February 30th', 'MHTR930230A70'],
+      ['April 31st', 'MHTR930431A76'],
+      ['February 29th of a non-leap year ("01")', 'MHTR010229A70'],
+      ['month 00', 'MHTR930011A77'],
+      ['month 13', 'MHTR931311A74'],
+      ['day 00', 'MHTR930400A73'],
+      ['February 30th in a company RFC', 'RET130230MD7'],
+    ])('returns INVALID_DATE for %s', (_, rfc) => {
+      expect(validateRfc(rfc)).toEqual(invalid('INVALID_DATE'));
+    });
+
+    it.each([
+      ['February 29th of a leap year ("96")', 'MHTR960229A70', 'person'],
+      ['February 29th of year "00" (2000 is a leap year)', 'MHTR000229A78', 'person'],
+      ['February 29th of year "00" in a company RFC', 'Ñ&T000229MDA', 'company'],
+    ])('returns valid for %s', (_, rfc, type) => {
+      expect(validateRfc(rfc)).toEqual({ rfc, isValid: true, type });
+    });
+  });
+
+  describe('format rules', () => {
+    it.each([
+      ['an empty string', ''],
+      ['11 characters', 'MHTR9304117'],
+      ['14 characters', 'MHTR93041179A0'],
+      ['5 letters', 'MHTRA93041179A'],
+      ['2 letters', 'MH93041179A'],
+      ['a letter other than A as the check digit', 'MHTR93041179B'],
+      ['a letter in the date', 'MHTR9304I179A'],
+    ])('returns INVALID_FORMAT for %s', (_, rfc) => {
+      expect(validateRfc(rfc)).toEqual(invalid('INVALID_FORMAT'));
+    });
+
+    it('rejects a check digit other than 0-9 or A even when omitVerificationDigit is true', () => {
+      expect(validateRfc('MHTR93041179B', { omitVerificationDigit: true }))
+        .toEqual(invalid('INVALID_FORMAT'));
+    });
+
+    it('does not report FORBIDDEN_WORD when the format is invalid', () => {
+      expect(validateRfc('CACA')).toEqual(invalid('INVALID_FORMAT'));
+    });
+  });
+
+  describe('input normalization', () => {
+    it('removes whitespace and ASCII punctuation but keeps "&"', () => {
+      expect(validateRfc(' ñ&t-130705.md6\t')).toEqual({
+        rfc: 'Ñ&T130705MD6',
+        isValid: true,
+        type: 'company',
+      });
+    });
+
+    it('normalizes special cases', () => {
+      expect(validateRfc('xaxx-010101-000')).toEqual({
+        rfc: 'XAXX010101000',
+        isValid: true,
+        type: 'generic',
+      });
+    });
+
+    it.each([
+      ['accented letters', 'MHTR93041É179A'],
+      ['emoji', 'MHTR93041179A🙂'],
+    ])('does not silently drop %s', (_, rfc) => {
+      expect(validateRfc(rfc)).toEqual(invalid('INVALID_FORMAT'));
+    });
+
+    it.each([
+      ['an array', ['MHTR93041179A']],
+      ['an array of parts', ['MHTR', '93041179A']],
+      ['undefined', undefined],
+      ['a number', 930411],
+      ['an object', { toString: () => 'MHTR93041179A' }],
+    ])('returns INVALID_FORMAT when input is %s', (_, input) => {
+      expect(validateRfc(input)).toEqual(invalid('INVALID_FORMAT'));
+    });
+  });
+
+  describe('options', () => {
+    it.each([
+      ['null', null],
+      ['undefined', undefined],
+      ['an empty object', {}],
+    ])('works when options is %s', (_, options) => {
+      expect(validateRfc('MHTR810511A79', options)).toEqual(invalid('INVALID_VERIFICATION_DIGIT'));
+      expect(validateRfc('MHTR93041179A', options)).toEqual({
+        rfc: 'MHTR93041179A',
+        isValid: true,
+        type: 'person',
+      });
+    });
+
+    it('still reports other errors when omitVerificationDigit is true', () => {
+      expect(validateRfc('MHTR930230A79', { omitVerificationDigit: true }))
+        .toEqual(invalid('INVALID_DATE'));
+      expect(validateRfc('FETO930411799', { omitVerificationDigit: true }))
+        .toEqual(invalid('FORBIDDEN_WORD'));
+    });
+  });
+
+  describe('documented valid RFCs', () => {
+    it.each(validRfcs)('returns valid for "%s"', (rfc) => {
+      expect(validateRfc(rfc)).toEqual({
+        rfc,
+        isValid: true,
+        type: rfc.length === 12 ? 'company' : 'person',
+      });
+    });
+
+    it('only accepts the exact RFC, not one with a different homoclave', () => {
+      expect(validateRfc('LME060822IA6')).toEqual({
+        rfc: 'LME060822IA6',
+        isValid: true,
+        type: 'company',
+      });
+      expect(validateRfc('LME060822IA5')).toEqual(invalid('INVALID_VERIFICATION_DIGIT'));
+    });
+
+    it('keeps the list sorted, uppercase and without duplicates', () => {
+      expect(validRfcs).toEqual([...new Set(validRfcs)].sort());
+      validRfcs.forEach((rfc) => expect(rfc).toEqual(rfc.toUpperCase()));
+    });
+  });
+
+  describe('forbidden words', () => {
+    it.each(forbiddenWords)('rejects "%s"', (word) => {
+      const rfc = withCheckDigit(`${word}930411A7`);
+      expect(validateRfc(rfc)).toEqual(invalid('FORBIDDEN_WORD'));
+    });
+  });
+
+  describe('multiple errors', () => {
+    it('reports a forbidden word together with other errors, in order', () => {
+      expect(validateRfc('FETO931311790')).toEqual(
+        invalid('INVALID_DATE', 'INVALID_VERIFICATION_DIGIT', 'FORBIDDEN_WORD'),
+      );
+    });
+
+    it('returns a new errors array on every call', () => {
+      const first = validateRfc('XYZ');
+      first.errors.push('CHANGED');
+      expect(validateRfc('XYZ')).toEqual(invalid('INVALID_FORMAT'));
     });
   });
 });

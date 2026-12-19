@@ -46,12 +46,14 @@ const getScore = (string) => string.split('').reverse().reduce((sum, char, i) =>
   return sum + value * index;
 }, 0);
 
+// Company RFCs have 12 characters: they are padded with a leading space so
+// they get the same weights as people's 13-character RFCs.
 module.exports = (input) => {
   const rfc = input.length === 12 ? ` ${input}` : input;
   const base = rfc.slice(0, -1);
   const score = getScore(base);
-  const mod = (11000 - score) % 11;
-  if (mod === 11) return '0';
-  if (mod === 10) return 'A';
-  return String(mod);
+  const remainder = score % 11;
+  if (remainder === 0) return '0';
+  const digit = 11 - remainder;
+  return digit === 10 ? 'A' : String(digit);
 };

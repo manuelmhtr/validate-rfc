@@ -1,7 +1,7 @@
 import babel from '@rollup/plugin-babel';
 import commonjs from '@rollup/plugin-commonjs';
 import json from '@rollup/plugin-json';
-import { terser } from 'rollup-plugin-terser';
+import terser from '@rollup/plugin-terser';
 
 export default {
   input: 'src/index.js',
@@ -9,15 +9,15 @@ export default {
     file: 'dist/index.js',
     format: 'umd',
     name: 'validateRfc',
-    sourcemap: true
+    sourcemap: true,
   },
   plugins: [
     commonjs(),
     json(),
     babel({
       babelHelpers: 'bundled',
-      presets: ['@babel/env']
+      presets: ['@babel/env'],
     }),
-    terser()
+    terser(),
   ],
 };

@@ -1,158 +1,205 @@
-# Validate RFC
+# validate-rfc
 
-![](https://img.shields.io/badge/build-passing-green?style=flat)
-![](https://img.shields.io/npm/dm/validate-rfc)
-![](https://img.shields.io/github/license/manuelmhtr/validate-rfc?color=blue)
+[![Tests](https://github.com/manuelmhtr/validate-rfc/actions/workflows/tests.yml/badge.svg)](https://github.com/manuelmhtr/validate-rfc/actions/workflows/tests.yml)
+[![npm version](https://img.shields.io/npm/v/validate-rfc)](https://www.npmjs.com/package/validate-rfc)
+[![npm downloads](https://img.shields.io/npm/dm/validate-rfc)](https://www.npmjs.com/package/validate-rfc)
+![TypeScript types included](https://img.shields.io/badge/types-included-blue)
+[![License](https://img.shields.io/github/license/manuelmhtr/validate-rfc?color=blue)](LICENSE)
 
-A simple and lightweight library to validate [Mexican RFCs](https://es.wikipedia.org/wiki/Registro_Federal_de_Contribuyentes) (Tax ID).
-
-
-## Install
-
-### NodeJS
-
-Use NPM:
-
-```shell
-$ npm install --save validate-rfc
-```
-
-Or YARN:
-
-```shell
-$ yarn add validate-rfc
-```
-
-### Browser
-
-Add the script to your project:
-
-```html
-<!-- Latest version -->
-<script src="https://cdn.jsdelivr.net/gh/manuelmhtr/validate-rfc@latest/dist/index.js" type="text/javascript"></script>
-
-<!-- Or specify a version -->
-<script src="https://cdn.jsdelivr.net/gh/manuelmhtr/validate-rfc@v2.0.2/dist/index.js" type="text/javascript"></script>
-
-<!-- This will export a global function "validateRfc": -->
-<script type="text/javascript">
-  var data = validateRfc('mhtr93041179a');
-  console.log(data);
-</script>
-```
-
-
-## API
-
-The library only exposes a single function (`.validateRfc`).
-
-
-### .validateRfc(rfc)
-
-
-Checks whether a string is a valid RFC and returns validation details.
-
-
-**Parameters**
-
-| Parameter | Type | Description |
-| --------- | ---- | ----------- |
-|`rfc`|String|The RFC to be validated.|
-|`options`|Object| Settings (Optional).|
-|`options.omitVerificationDigit`|Boolean|When `true`, the [_Check digit_](https://en.wikipedia.org/wiki/Check_digit) is omitted from the validation (Default: `false`). This option is useful since there are some RFCs with an invalid _Check digit_ that are recognized as valid by the Mexican authorities (See [Known issues](#known-issues)).|
-
-**Response**
-
-It returns a plain object with the values:
-
-| Parameter | Type | Description |
-| --------- | ---- | ----------- |
-|`isValid`|Boolean|Indicates if the string is a valid RFC.|
-|`rfc`|String|The formatted RFC (uppercase, with no white spaces or symbols). Returns `null` when input is an invalid RFC.|
-|`type`|String|The classification of the provided RFC. Values can be `person` for a legal person, `company` for companies, `generic` for the generic RFC "XAXX010101000" ir `foreign` for the RFC "XEXX010101000" which is used by foreign people. Returns `null` when input is an invalid RFC.|
-|`errors`|Array[String]|In case the RFC is invalid, the reasons why the RFC is invalid will be listed here.|
-
-Possible `errors` values and they description are:
-
-| Error | Descripción |
-| ----- | ----------- |
-|`INVALID_FORMAT`|The format is invalid, that means, the string does not meet with the required length or expected structure. Eg: `XYZ` because clearly is not an RFC. |
-|`INVALID_DATE`|The string may have the correct format, but digits generate an invalid date. Eg: `MHTR815511A70` because it refers to month `55`.|
-|`INVALID_VERIFICATION_DIGIT`|The string has a valid format, but the last character (check digit) is invalid. Eg: `MHTR810511A79` ends with `9` but it is expected to end with `2`.|
-|`FORBIDDEN_WORD`|The string contains one of the [inconvenient words](https://solucionfactible.com/sfic/resources/files/palabrasInconvenientes-rfc.pdf) that cannot be included in an RFC. Eg: `FETO930411792` the initials make the word `FETO` (fetus, LOL).|
-
-
-**Example**
+Validate Mexican [RFCs](https://es.wikipedia.org/wiki/Registro_Federal_de_Contribuyentes) (_Registro Federal de Contribuyentes_, the tax ID) in Node.js and the browser, and find out exactly why one is invalid.
 
 ```js
 const validateRfc = require('validate-rfc');
 
-const response = validateRfc('mhtr93041179a');
-console.log(response);
+validateRfc('mhtr93041179a');
+// => { isValid: true, rfc: 'MHTR93041179A', type: 'person' }
 
-/*
-Prints:
-
-{
-  isValid: true,
-  rfc: 'MHTR93041179A',
-  type: 'person'
-}
-
-*/
-
-const response = validateRfc('This is not an RFC');
-console.log(response);
-
-/*
-Prints:
-
-{
-  isValid: false,
-  rfc: null,
-  type: null,
-  errors: ['INVALID_FORMAT']
-}
-
-*/
+validateRfc('MHTR930230A70');
+// => { isValid: false, rfc: null, type: null, errors: ['INVALID_DATE'] }
 ```
 
+## Features
 
-## Tests
+- ✅ **More than a regex.** Checks the structure, the date, the check digit and the list of forbidden words.
+- 🏢 **Tells people and companies apart.** Every valid RFC comes with its `type`: `person`, `company`, or one of the SAT's generic RFCs.
+- 🔍 **Tells you what's wrong.** Every invalid RFC comes back with a list of error codes, so you can show users a useful message.
+- 🧹 **Forgiving input.** Accepts lowercase letters, spaces and separators such as `-` or `.`, and returns the RFC cleaned up.
+- 🪶 **Tiny, with zero dependencies.** About 1.4 KB gzipped.
+- 🟦 **TypeScript ready.** Type declarations are included.
+- 🌐 **Runs anywhere.** Node.js, bundlers, or a plain `<script>` tag.
 
-Run the test with the command:
+## Install
 
 ```shell
-$ yarn test
+npm install validate-rfc
 ```
+
+Or with pnpm or Yarn:
+
+```shell
+pnpm add validate-rfc
+yarn add validate-rfc
+```
+
+### Browser
+
+Load it from a CDN. It adds a global `validateRfc` function:
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/manuelmhtr/validate-rfc@v2.1.0/dist/index.js"></script>
+<script>
+  var result = validateRfc('mhtr93041179a');
+  console.log(result.isValid); // true
+</script>
+```
+
+> Pin a version as shown above in production. `@latest` is also available, but it may change under you.
+
+## Usage
+
+### CommonJS
+
+```js
+const validateRfc = require('validate-rfc');
+
+const result = validateRfc(input);
+
+if (result.isValid) {
+  save(result.rfc, result.type); // e.g. 'MHTR93041179A', 'person'
+} else {
+  console.log(result.errors); // e.g. ['INVALID_VERIFICATION_DIGIT']
+}
+```
+
+### ES modules and TypeScript
+
+```ts
+import validateRfc from 'validate-rfc';
+
+const result = validateRfc(input);
+
+if (result.isValid) {
+  result.rfc; // string
+  result.type; // 'person' | 'company' | 'generic' | 'foreign'
+} else {
+  result.errors; // validateRfc.ErrorCode[]
+}
+```
+
+In TypeScript, the default import needs `esModuleInterop` (on by default in most setups). Without it, use `import validateRfc = require('validate-rfc');`.
+
+The result type is split on `isValid`, so TypeScript knows `rfc` and `type` are set when the RFC is valid, and that `errors` is present when it isn't.
+
+## API
+
+### `validateRfc(rfc, [options])`
+
+| Parameter | Type | Description |
+| --------- | ---- | ----------- |
+| `rfc` | `string` | The RFC to validate. Any value that is not a string is reported as `INVALID_FORMAT`. |
+| `options` | `object` | Optional settings (see below). |
+
+#### Options
+
+| Option | Type | Default | Description |
+| ------ | ---- | ------- | ----------- |
+| `omitVerificationDigit` | `boolean` | `false` | Skip the [check digit](https://en.wikipedia.org/wiki/Check_digit) validation. Some RFCs issued by the SAT have a wrong check digit (see [Known issues](#known-issues)). All other checks still apply. |
+
+```js
+validateRfc('MHTR810511A79');
+// => { isValid: false, rfc: null, type: null, errors: ['INVALID_VERIFICATION_DIGIT'] }
+
+validateRfc('MHTR810511A79', { omitVerificationDigit: true });
+// => { isValid: true, rfc: 'MHTR810511A79', type: 'person' }
+```
+
+#### Returns
+
+| Property | Type | Description |
+| -------- | ---- | ----------- |
+| `isValid` | `boolean` | Whether the input is a valid RFC. |
+| `rfc` | `string \| null` | The cleaned-up RFC, or `null` when it is invalid. |
+| `type` | `string \| null` | The kind of RFC (see below), or `null` when it is invalid. |
+| `errors` | `string[]` | Only present when the RFC is invalid: every reason it failed (see below). |
+
+**Types:**
+
+| Type | Meaning |
+| ---- | ------- |
+| `person` | An individual (_persona física_). 13 characters. |
+| `company` | A company or other legal entity (_persona moral_). 12 characters. |
+| `generic` | The generic RFC `XAXX010101000`, used for sales to the general public. |
+| `foreign` | The RFC `XEXX010101000`, used for foreign residents. |
+
+**Input clean-up:** the input is uppercased, and whitespace and ASCII symbols such as `-`, `.`, `/` or `_` are removed (except `&`, which can be part of an RFC), so `' mhtr-930411-79a '` is valid. Any other character, such as accented letters or emoji, is kept and makes the RFC invalid.
+
+### Error codes
+
+| Error | Meaning | Example |
+| ----- | ------- | ------- |
+| `INVALID_FORMAT` | The input doesn't have the length or structure of an RFC. When the format is wrong, no other check runs. | `XYZ` |
+| `INVALID_DATE` | The date doesn't exist. | `MHTR815511A70` (month 55)<br>`MHTR930230A70` (February 30th) |
+| `INVALID_VERIFICATION_DIGIT` | The last character doesn't match the calculated check digit. | `MHTR810511A79` (should end in `2`) |
+| `FORBIDDEN_WORD` | The first four letters form one of the [words the SAT doesn't allow](src/forbiddenWords.json) (from the [official list](https://solucionfactible.com/sfic/resources/files/palabrasInconvenientes-rfc.pdf)). | `FETO930411792` |
+
+An RFC can have several errors at once, for example `['INVALID_DATE', 'INVALID_VERIFICATION_DIGIT']`.
+
+## How an RFC is built
+
+People have 13 characters and companies have 12. This is what the library checks in each part:
+
+```
+ Person:   M H T R  9 3 0 4 1 1  7 9  A
+ Company:    R E T  1 3 0 7 0 5  M D  5
+           └──┬──┘  └────┬────┘  └┬┘  │
+              │          │        │   └── Check digit (0-9 or A), calculated from the rest
+              │          │        └────── Homoclave, assigned by the SAT
+              │          └─────────────── Date: YYMMDD (birth date, or incorporation date for companies)
+              └────────────────────────── Letters from the name: 4 for people, 3 for companies
+```
+
+The year has only two digits, so the date is accepted if it exists in either the 1900s or the 2000s.
+
+## Limitations
+
+This library checks that an RFC **is well formed and internally consistent**. It works offline and doesn't check that the RFC is registered with the SAT. For that, try [Verifier](https://rapidapi.com/manuelmhtr/api/verifier), which can also tell you whether an RFC is blacklisted.
 
 ## Known issues
 
 ### Check digit mismatches
 
-Some RFCs registered by the SAT (Mexican taxing bureau) does not pass the _Check digit_ validation. For instance, `LME060822IH5` is a valid RFC and able to be invoices according the [SAT official validator](https://agsc.siat.sat.gob.mx/PTSC/ValidaRFC/index.jsf), however its _Check digit_ should be `3` rather than `5`. Therefore in those cases, this library returns `isValid` as `false` and the error `INVALID_VERIFICATION_DIGIT`.
+Some RFCs issued by the SAT (Mexico's tax authority) don't pass the check digit validation. For example, `LME060822IH5` is a valid RFC that can be invoiced according to the [SAT's official validator](https://agsc.siat.sat.gob.mx/PTSC/ValidaRFC/index.jsf), but its check digit should be `3`, not `5`.
 
-Solutions:
-1. If you find one of these cases, add it to the [list of valid RFCs](/src/validRfcs.json). **Upper-cased and sorted alphabetically**. By adding them to the list you are supporting the documentation of such cases and preventing from returning an error the next time.
-2. Use the option `omitVerificationDigit` to ignore the _Check digit_ validation. It has the advantage of being a faster solution and covers all the cases, but many invalid RFCs will pass the validation.
+There are two ways to handle these:
+
+1. **Add it to the [list of valid RFCs](src/validRfcs.json)** with a pull request. Keep the list uppercase and sorted alphabetically. RFCs on this list are always accepted, so you help everyone who runs into the same one.
+2. **Use the `omitVerificationDigit` option.** It covers every case right away, but it also lets through RFCs that really are mistyped.
 
 References:
 - [Issue #10](https://github.com/manuelmhtr/validate-rfc/issues/10)
-- https://es.stackoverflow.com/questions/140420/validacion-de-rfc-con-errores
+- [Validación de RFC con errores (Stack Overflow en español)](https://es.stackoverflow.com/questions/140420/validacion-de-rfc-con-errores)
+
+## Development
+
+```shell
+pnpm install
+pnpm test    # run the tests
+pnpm lint    # run ESLint
+pnpm build   # build dist/index.js for the browser
+```
 
 ## Used by
 
-Used by tens of successful teams:
+| <a href="https://www.zenfi.mx/"><img src="https://avatars.githubusercontent.com/u/68744962?s=200&v=4" width="64" alt="Zenfi"></a><br/>Zenfi | <a href="https://www.yotepresto.com/"><img src="https://avatars.githubusercontent.com/u/31322412?s=200&v=4" width="64" alt="Yotepresto"></a><br/>Yotepresto | <a href="https://www.deacero.com/"><img src="https://avatars.githubusercontent.com/u/64057746?s=200&v=4" width="64" alt="DeAcero"></a><br/>DeAcero | <a href="https://uphold.com/"><img src="https://avatars.githubusercontent.com/u/7734494?s=200&v=4" width="64" alt="Uphold"></a><br/>Uphold |
+| :--: | :--: | :--: | :--: |
 
-| <a href="https://www.zenfi.mx/"><img src="https://avatars.githubusercontent.com/u/68744962?s=200&v=4" width="64"></a><br/>Zenfi | <a href="https://www.yotepresto.com/"><img src="https://avatars.githubusercontent.com/u/31322412?s=200&v=4" width="64"></a><br/>Yotepresto | <a href="https://www.deacero.com/"><img src="https://avatars.githubusercontent.com/u/64057746?s=200&v=4" width="64"></a><br/>DeAcero |
-| :--: | :--: | :--: |
-
+Using `validate-rfc` in your project? [Open a pull request](https://github.com/manuelmhtr/validate-rfc/pulls) to add your team.
 
 ## Related
 
-* [validate-curp](https://github.com/manuelmhtr/validate-curp)
-* You need to check if an RFC is registered in SAT or is blacklisted? Try with [Verifier](https://rapidapi.com/manuelmhtr/api/verifier).
+- [validate-curp](https://github.com/manuelmhtr/validate-curp): validate Mexican CURPs (personal IDs).
+- [Verifier](https://rapidapi.com/manuelmhtr/api/verifier): check whether an RFC is registered with the SAT or is blacklisted.
 
-## Licencia
+## License
 
-MIT
+[MIT](LICENSE)
