@@ -1,6 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [3.0.0] - 2026-12-18
+### Changed (breaking)
+- `omitVerificationDigit` is now `true` by default: the check digit is no longer validated unless you pass `{ omitVerificationDigit: false }`. The SAT has issued valid RFCs whose check digit doesn't match, so validating it by default rejected real RFCs unless they had been added to the list of valid RFCs (like `LME060822IH5`). To keep the 2.x behavior, pass `{ omitVerificationDigit: false }`.
+- As a result, `INVALID_VERIFICATION_DIGIT` is only reported when `omitVerificationDigit` is `false`.
+
 ## [2.1.0] - 2026-12-18
 ### Added
 - `FOSA730325H42` to the list of valid RFCs ([#34](https://github.com/manuelmhtr/validate-rfc/pull/34)).

@@ -62,7 +62,7 @@ const isSpecialCase = (rfc) => Object.prototype.hasOwnProperty.call(SPECIAL_CASE
 
 const isValidCase = (rfc) => validRfcs.includes(rfc);
 
-const validate = (rfc, { omitVerificationDigit = false } = {}) => {
+const validate = (rfc, { omitVerificationDigit = true } = {}) => {
   if (isSpecialCase(rfc) || isValidCase(rfc)) return [];
   const errors = [];
   const hasValidFormat = RFC_REGEXP.test(rfc);

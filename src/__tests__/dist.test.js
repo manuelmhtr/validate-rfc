@@ -12,6 +12,7 @@ describe('browser build (dist/index.js)', () => {
     ['MHTR930230A70', undefined],
     ['MHTR810511A79', undefined],
     ['MHTR810511A79', { omitVerificationDigit: true }],
+    ['MHTR810511A79', { omitVerificationDigit: false }],
     ['MHTR810511A79', null],
     ['FETO930411792', undefined],
     ['MHTR93041É179A', undefined],

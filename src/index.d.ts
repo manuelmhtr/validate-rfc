@@ -8,6 +8,10 @@ declare namespace validateRfc {
   type RfcType = 'company' | 'person' | 'foreign' | 'generic';
 
   interface Options {
+    /**
+     * Skip the check digit validation. Defaults to `true`, because the SAT has
+     * issued valid RFCs with a wrong check digit. Set to `false` to validate it.
+     */
     omitVerificationDigit?: boolean;
   }
 

@@ -20,7 +20,7 @@ validateRfc('MHTR930230A70');
 
 ## Features
 
-- ✅ **More than a regex.** Checks the structure, the date, the check digit and the list of forbidden words.
+- ✅ **More than a regex.** Checks the structure, the date and the list of forbidden words, and can also verify the check digit.
 - 🏢 **Tells people and companies apart.** Every valid RFC comes with its `type`: `person`, `company`, or one of the SAT's generic RFCs.
 - 🔍 **Tells you what's wrong.** Every invalid RFC comes back with a list of error codes, so you can show users a useful message.
 - 🧹 **Forgiving input.** Accepts lowercase letters, spaces and separators such as `-` or `.`, and returns the RFC cleaned up.
@@ -46,7 +46,7 @@ yarn add validate-rfc
 Load it from a CDN. It adds a global `validateRfc` function:
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/manuelmhtr/validate-rfc@v2.1.0/dist/index.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/manuelmhtr/validate-rfc@v3.0.0/dist/index.js"></script>
 <script>
   var result = validateRfc('mhtr93041179a');
   console.log(result.isValid); // true
@@ -67,7 +67,7 @@ const result = validateRfc(input);
 if (result.isValid) {
   save(result.rfc, result.type); // e.g. 'MHTR93041179A', 'person'
 } else {
-  console.log(result.errors); // e.g. ['INVALID_VERIFICATION_DIGIT']
+  console.log(result.errors); // e.g. ['INVALID_DATE']
 }
 ```
 
@@ -103,14 +103,16 @@ The result type is split on `isValid`, so TypeScript knows `rfc` and `type` are 
 
 | Option | Type | Default | Description |
 | ------ | ---- | ------- | ----------- |
-| `omitVerificationDigit` | `boolean` | `false` | Skip the [check digit](https://en.wikipedia.org/wiki/Check_digit) validation. Some RFCs issued by the SAT have a wrong check digit (see [Known issues](#known-issues)). All other checks still apply. |
+| `omitVerificationDigit` | `boolean` | `true` | Skip the [check digit](https://en.wikipedia.org/wiki/Check_digit) validation. It is skipped by default because the SAT has issued valid RFCs whose check digit is wrong (see [Check digit mismatches](#check-digit-mismatches)). Set it to `false` to validate the check digit too. All other checks always apply. |
+
+> **Changed in v3.0.0:** `omitVerificationDigit` is now `true` by default. In v2 the check digit was validated unless you passed `omitVerificationDigit: true`. To keep the v2 behavior, pass `{ omitVerificationDigit: false }`.
 
 ```js
 validateRfc('MHTR810511A79');
-// => { isValid: false, rfc: null, type: null, errors: ['INVALID_VERIFICATION_DIGIT'] }
-
-validateRfc('MHTR810511A79', { omitVerificationDigit: true });
 // => { isValid: true, rfc: 'MHTR810511A79', type: 'person' }
+
+validateRfc('MHTR810511A79', { omitVerificationDigit: false });
+// => { isValid: false, rfc: null, type: null, errors: ['INVALID_VERIFICATION_DIGIT'] }
 ```
 
 #### Returns
@@ -139,10 +141,10 @@ validateRfc('MHTR810511A79', { omitVerificationDigit: true });
 | ----- | ------- | ------- |
 | `INVALID_FORMAT` | The input doesn't have the length or structure of an RFC. When the format is wrong, no other check runs. | `XYZ` |
 | `INVALID_DATE` | The date doesn't exist. | `MHTR815511A70` (month 55)<br>`MHTR930230A70` (February 30th) |
-| `INVALID_VERIFICATION_DIGIT` | The last character doesn't match the calculated check digit. | `MHTR810511A79` (should end in `2`) |
+| `INVALID_VERIFICATION_DIGIT` | The last character doesn't match the calculated check digit. Only reported when `omitVerificationDigit` is `false`. | `MHTR810511A79` (should end in `2`) |
 | `FORBIDDEN_WORD` | The first four letters form one of the [words the SAT doesn't allow](src/forbiddenWords.json) (from the [official list](https://solucionfactible.com/sfic/resources/files/palabrasInconvenientes-rfc.pdf)). | `FETO930411792` |
 
-An RFC can have several errors at once, for example `['INVALID_DATE', 'INVALID_VERIFICATION_DIGIT']`.
+An RFC can have several errors at once, for example `['INVALID_DATE', 'FORBIDDEN_WORD']`.
 
 ## How an RFC is built
 
@@ -160,6 +162,8 @@ People have 13 characters and companies have 12. This is what the library checks
 
 The year has only two digits, so the date is accepted if it exists in either the 1900s or the 2000s.
 
+The check digit must always be `0`-`9` or `A`, but whether it matches the rest of the RFC is only checked when `omitVerificationDigit` is `false`.
+
 ## Limitations
 
 This library checks that an RFC **is well formed and internally consistent**. It works offline and doesn't check that the RFC is registered with the SAT. For that, try [Verifier](https://rapidapi.com/manuelmhtr/api/verifier), which can also tell you whether an RFC is blacklisted.
@@ -170,10 +174,9 @@ This library checks that an RFC **is well formed and internally consistent**. It
 
 Some RFCs issued by the SAT (Mexico's tax authority) don't pass the check digit validation. For example, `LME060822IH5` is a valid RFC that can be invoiced according to the [SAT's official validator](https://agsc.siat.sat.gob.mx/PTSC/ValidaRFC/index.jsf), but its check digit should be `3`, not `5`.
 
-There are two ways to handle these:
+Because the SAT accepts these RFCs, **the check digit is not validated by default** (since v3.0.0), so they are reported as valid. The trade-off is that a typo in the last character is not caught.
 
-1. **Add it to the [list of valid RFCs](src/validRfcs.json)** with a pull request. Keep the list uppercase and sorted alphabetically. RFCs on this list are always accepted, so you help everyone who runs into the same one.
-2. **Use the `omitVerificationDigit` option.** It covers every case right away, but it also lets through RFCs that really are mistyped.
+If you want to catch those typos, pass `{ omitVerificationDigit: false }`. RFCs in the [list of valid RFCs](src/validRfcs.json) are still accepted in that mode. If you find a real RFC that fails the check digit, add it to that list with a pull request (keep it uppercase and sorted alphabetically), so everyone who validates the check digit benefits.
 
 References:
 - [Issue #10](https://github.com/manuelmhtr/validate-rfc/issues/10)

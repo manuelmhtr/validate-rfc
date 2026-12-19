@@ -117,14 +117,24 @@ describe('.validateRfc', () => {
       });
     });
 
-    it('should return not valid and specify errors when verification digit is not correct', () => {
+    it('should return not valid and specify errors when verification digit is not correct and `omitVerificationDigit` is false', () => {
       const rfc = 'MHTR810511A79';
-      const response = validateRfc(rfc);
+      const response = validateRfc(rfc, { omitVerificationDigit: false });
       expect(response).toEqual({
         rfc: null,
         isValid: false,
         type: null,
         errors: ['INVALID_VERIFICATION_DIGIT']
+      });
+    });
+
+    it('should skip verification digit validation by default', () => {
+      const rfc = 'MHTR810511A79';
+      const response = validateRfc(rfc);
+      expect(response).toEqual({
+        rfc,
+        isValid: true,
+        type: 'person'
       });
     });
 
@@ -151,7 +161,7 @@ describe('.validateRfc', () => {
 
     it('should return multiple errors when is required', () => {
       const rfc = 'MHTR815511778';
-      const response = validateRfc(rfc);
+      const response = validateRfc(rfc, { omitVerificationDigit: false });
       expect(response).toEqual({
         rfc: null,
         isValid: false,
@@ -246,8 +256,12 @@ describe('.validateRfc', () => {
       ['null', null],
       ['undefined', undefined],
       ['an empty object', {}],
-    ])('works when options is %s', (_, options) => {
-      expect(validateRfc('MHTR810511A79', options)).toEqual(invalid('INVALID_VERIFICATION_DIGIT'));
+    ])('skips the check digit validation by default when options is %s', (_, options) => {
+      expect(validateRfc('MHTR810511A79', options)).toEqual({
+        rfc: 'MHTR810511A79',
+        isValid: true,
+        type: 'person',
+      });
       expect(validateRfc('MHTR93041179A', options)).toEqual({
         rfc: 'MHTR93041179A',
         isValid: true,
@@ -261,11 +275,21 @@ describe('.validateRfc', () => {
       expect(validateRfc('FETO930411799', { omitVerificationDigit: true }))
         .toEqual(invalid('FORBIDDEN_WORD'));
     });
+
+    it('validates the check digit when omitVerificationDigit is false', () => {
+      expect(validateRfc('MHTR810511A79', { omitVerificationDigit: false }))
+        .toEqual(invalid('INVALID_VERIFICATION_DIGIT'));
+      expect(validateRfc('MHTR93041179A', { omitVerificationDigit: false })).toEqual({
+        rfc: 'MHTR93041179A',
+        isValid: true,
+        type: 'person',
+      });
+    });
   });
 
   describe('documented valid RFCs', () => {
-    it.each(validRfcs)('returns valid for "%s"', (rfc) => {
-      expect(validateRfc(rfc)).toEqual({
+    it.each(validRfcs)('returns valid for "%s", even when the check digit is validated', (rfc) => {
+      expect(validateRfc(rfc, { omitVerificationDigit: false })).toEqual({
         rfc,
         isValid: true,
         type: rfc.length === 12 ? 'company' : 'person',
@@ -278,7 +302,8 @@ describe('.validateRfc', () => {
         isValid: true,
         type: 'company',
       });
-      expect(validateRfc('LME060822IA5')).toEqual(invalid('INVALID_VERIFICATION_DIGIT'));
+      expect(validateRfc('LME060822IA5', { omitVerificationDigit: false }))
+        .toEqual(invalid('INVALID_VERIFICATION_DIGIT'));
     });
 
     it('keeps the list sorted, uppercase and without duplicates', () => {
@@ -296,7 +321,7 @@ describe('.validateRfc', () => {
 
   describe('multiple errors', () => {
     it('reports a forbidden word together with other errors, in order', () => {
-      expect(validateRfc('FETO931311790')).toEqual(
+      expect(validateRfc('FETO931311790', { omitVerificationDigit: false })).toEqual(
         invalid('INVALID_DATE', 'INVALID_VERIFICATION_DIGIT', 'FORBIDDEN_WORD'),
       );
     });
