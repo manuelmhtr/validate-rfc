@@ -1,6 +1,6 @@
 {
   "name": "validate-rfc",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "A simple library to validate Mexican RFCs (Tax IDs)",
   "main": "dist/index.js",
   "types": "src/index.d.ts",

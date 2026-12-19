@@ -2,17 +2,17 @@ declare namespace validateRfc {
   type ErrorCode =
     | 'INVALID_FORMAT'
     | 'INVALID_DATE'
-    | 'INVALID_VERIFICATION_DIGIT'
+    | 'INVALID_CHECK_DIGIT'
     | 'FORBIDDEN_WORD';
 
   type RfcType = 'company' | 'person' | 'foreign' | 'generic';
 
   interface Options {
     /**
-     * Skip the check digit validation. Defaults to `true`, because the SAT has
-     * issued valid RFCs with a wrong check digit. Set to `false` to validate it.
+     * Validate the check digit (the last character). Defaults to `false`,
+     * because the SAT has issued valid RFCs with a wrong check digit.
      */
-    omitVerificationDigit?: boolean;
+    validateCheckDigit?: boolean;
   }
 
   interface ValidResult {

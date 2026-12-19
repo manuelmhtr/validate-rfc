@@ -16,7 +16,7 @@ describe('.getCheckDigit', () => {
   Object.keys(testCases).forEach(rfc => {
     const digit = testCases[rfc];
 
-    it(`should return "${digit}" as verification digit for RFC "${rfc}"`, () => {
+    it(`should return "${digit}" as check digit for RFC "${rfc}"`, () => {
       expect(getCheckDigit(rfc)).toEqual(digit);
     });
   });

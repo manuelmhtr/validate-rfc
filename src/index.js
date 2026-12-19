@@ -7,7 +7,7 @@ const validRfcs = require('./validRfcs.json');
 const RFC_REGEXP = /^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{2}[0-9A]$/;
 const INVALID_FORMAT_ERROR = 'INVALID_FORMAT';
 const INVALID_DATE_ERROR = 'INVALID_DATE';
-const INVALID_VERIFICATION_DIGIT_ERROR = 'INVALID_VERIFICATION_DIGIT';
+const INVALID_CHECK_DIGIT_ERROR = 'INVALID_CHECK_DIGIT';
 const FORBIDDEN_WORD_ERROR = 'FORBIDDEN_WORD';
 const RFC_TYPE_FOR_LENGTH = {
   12: 'company',
@@ -47,7 +47,7 @@ const validateDate = (rfc) => {
   return isRealDate(1900 + shortYear, month, day) || isRealDate(2000 + shortYear, month, day);
 };
 
-const validateVerificationDigit = (rfc) => {
+const hasValidCheckDigit = (rfc) => {
   const digit = rfc.slice(-1);
   const expected = getCheckDigit(rfc);
   return expected === digit;
@@ -62,15 +62,15 @@ const isSpecialCase = (rfc) => Object.prototype.hasOwnProperty.call(SPECIAL_CASE
 
 const isValidCase = (rfc) => validRfcs.includes(rfc);
 
-const validate = (rfc, { omitVerificationDigit = true } = {}) => {
+const validate = (rfc, { validateCheckDigit = false } = {}) => {
   if (isSpecialCase(rfc) || isValidCase(rfc)) return [];
   const errors = [];
   const hasValidFormat = RFC_REGEXP.test(rfc);
   const hasValidDate = hasValidFormat ? validateDate(rfc) : true;
-  const hasValidDigit = hasValidFormat ? validateVerificationDigit(rfc) : true;
+  const hasValidDigit = hasValidFormat ? hasValidCheckDigit(rfc) : true;
   if (!hasValidFormat) errors.push(INVALID_FORMAT_ERROR);
   if (!hasValidDate) errors.push(INVALID_DATE_ERROR);
-  if (!hasValidDigit && !omitVerificationDigit) errors.push(INVALID_VERIFICATION_DIGIT_ERROR);
+  if (validateCheckDigit && !hasValidDigit) errors.push(INVALID_CHECK_DIGIT_ERROR);
   if (hasValidFormat && hasForbiddenWords(rfc)) errors.push(FORBIDDEN_WORD_ERROR);
   return errors;
 };
